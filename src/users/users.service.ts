@@ -32,6 +32,17 @@ export class UsersService {
       throw new ConflictException('Username already exists');
     }
 
+    if (createUserDto.email) {
+      createUserDto.email = createUserDto.email.trim().toLowerCase();
+      const emailTaken = await this.userRepository
+        .createQueryBuilder('u')
+        .where('LOWER(u.email) = :email', { email: createUserDto.email })
+        .getExists();
+      if (emailTaken) {
+        throw new ConflictException('Email already exists');
+      }
+    }
+
     // Hash password
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(createUserDto.password, salt);
@@ -83,6 +94,7 @@ export class UsersService {
       .select([
         'user.code',
         'user.username',
+        'user.email',
         'user.noms',
         'user.prenoms',
         'user.date_naissance',
@@ -98,7 +110,7 @@ export class UsersService {
     // Search filter
     if (search) {
       queryBuilder.where(
-        '(user.username ILIKE :search OR user.noms ILIKE :search OR user.prenoms ILIKE :search)',
+        '(user.username ILIKE :search OR user.email ILIKE :search OR user.noms ILIKE :search OR user.prenoms ILIKE :search)',
         { search: `%${search}%` },
       );
     }
@@ -132,6 +144,7 @@ export class UsersService {
       select: {
         code: true,
         username: true,
+        email: true,
         noms: true,
         prenoms: true,
         date_naissance: true,
@@ -185,6 +198,20 @@ export class UsersService {
 
       if (existingUser) {
         throw new ConflictException('Username already exists');
+      }
+    }
+
+    if (updateUserDto.email) {
+      updateUserDto.email = updateUserDto.email.trim().toLowerCase();
+      if (updateUserDto.email !== user.email?.toLowerCase()) {
+        const emailTaken = await this.userRepository
+          .createQueryBuilder('u')
+          .where('LOWER(u.email) = :email', { email: updateUserDto.email })
+          .andWhere('u.code != :id', { id: user.code })
+          .getExists();
+        if (emailTaken) {
+          throw new ConflictException('Email already exists');
+        }
       }
     }
 

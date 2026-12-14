@@ -25,6 +25,7 @@ import { ConfessionsService } from './confessions.service';
 import { CreateConfessionDto } from './dto/create-confession.dto';
 import { UpdateConfessionDto } from './dto/update-confession.dto';
 import { QueryConfessionDto } from './dto/query-confession.dto';
+import { Public } from '../auth/decorators/public.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -56,6 +57,7 @@ export class ConfessionsController {
   }
 
   @Get()
+  @Public()
   @ApiOperation({ summary: 'Get all confession schedules with optional filters' })
   @ApiResponse({
     status: 200,
@@ -90,6 +92,7 @@ export class ConfessionsController {
   }
 
   @Get('unit/:unitId')
+  @Public()
   @ApiOperation({ summary: 'Get confession schedules by unit ID' })
   @ApiParam({ name: 'unitId', type: 'number', description: 'Unit ID' })
   @ApiResponse({
@@ -103,6 +106,7 @@ export class ConfessionsController {
   }
 
   @Get(':id')
+  @Public()
   @ApiOperation({ summary: 'Get a confession schedule by ID' })
   @ApiParam({ name: 'id', type: 'number', description: 'Confession ID' })
   @ApiResponse({

@@ -1,19 +1,25 @@
-import { IsString, IsNotEmpty } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
+import { IsString, IsNotEmpty, IsOptional, ValidateIf } from 'class-validator';
+import { ApiPropertyOptional, ApiProperty } from '@nestjs/swagger';
 
 export class LoginDto {
-  @ApiProperty({
-    description: 'Username for authentication',
-    example: 'john.doe',
+  @ApiPropertyOptional({
+    description: 'Email, username or phone number. Preferred field.',
+    example: 'john.doe@example.com',
   })
+  @ValidateIf((o) => !o.username)
   @IsString()
   @IsNotEmpty()
-  username: string;
+  identifier?: string;
 
-  @ApiProperty({
-    description: 'User password',
-    example: 'MyPass123!',
+  @ApiPropertyOptional({
+    description: 'Username (kept for backward compatibility with the admin panel)',
+    example: 'john.doe',
   })
+  @IsOptional()
+  @IsString()
+  username?: string;
+
+  @ApiProperty({ description: 'User password', example: 'MyPass123!' })
   @IsString()
   @IsNotEmpty()
   password: string;

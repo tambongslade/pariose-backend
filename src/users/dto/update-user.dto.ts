@@ -6,10 +6,16 @@ import {
   IsArray,
   IsInt,
   Matches,
+  IsEmail,
 } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
 export class UpdateUserDto {
+  @ApiPropertyOptional({ description: 'Email address', example: 'john.doe@example.com' })
+  @IsEmail()
+  @IsOptional()
+  email?: string;
+
   @ApiPropertyOptional({
     description: 'Unique username for the user account',
     example: 'john_doe',

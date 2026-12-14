@@ -27,6 +27,7 @@ import { UpdateActivityDto } from './dto/update-activity.dto';
 import { CreateActivityTypeDto } from './dto/create-activity-type.dto';
 import { UpdateActivityTypeDto } from './dto/update-activity-type.dto';
 import { QueryActivityDto } from './dto/query-activity.dto';
+import { Public } from '../auth/decorators/public.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -62,6 +63,7 @@ export class ActivitiesController {
   }
 
   @Get()
+  @Public()
   @ApiOperation({ summary: 'Get all activities with optional filters' })
   @ApiResponse({
     status: 200,
@@ -96,6 +98,7 @@ export class ActivitiesController {
   }
 
   @Get('upcoming')
+  @Public()
   @ApiOperation({ summary: 'Get upcoming activities' })
   @ApiQuery({
     name: 'limit',
@@ -115,6 +118,7 @@ export class ActivitiesController {
   }
 
   @Get(':id')
+  @Public()
   @ApiOperation({ summary: 'Get an activity by ID' })
   @ApiParam({ name: 'id', type: 'number', description: 'Activity ID' })
   @ApiResponse({
@@ -196,6 +200,7 @@ export class ActivitiesController {
   }
 
   @Get('types/all')
+  @Public()
   @ApiOperation({ summary: 'Get all activity types' })
   @ApiResponse({
     status: 200,

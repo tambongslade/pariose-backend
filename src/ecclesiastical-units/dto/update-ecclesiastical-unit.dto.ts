@@ -1,3 +1,4 @@
+import { IsOptional as IsOptionalImg, IsString as IsStringImg, MaxLength as MaxLengthImg } from 'class-validator';
 import {
   IsString,
   IsOptional,
@@ -10,6 +11,15 @@ import {
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
 export class UpdateEcclesiasticalUnitDto {
+  @ApiPropertyOptional({
+    description: 'Photo path returned by POST /uploads/image (e.g. /uploads/2026/11/abc.jpg). Empty string removes it.',
+    example: '/uploads/2026/11/abc.jpg',
+  })
+  @IsOptionalImg()
+  @IsStringImg()
+  @MaxLengthImg(500)
+  image_url?: string;
+
   @ApiPropertyOptional({
     description: 'Name of the ecclesiastical unit',
     example: 'Saint Mary Parish',

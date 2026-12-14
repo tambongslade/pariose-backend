@@ -160,24 +160,40 @@ export class CelebrationsService {
     createDto: CreateMassIntentionDto,
     creatorId: number,
   ): Promise<MassIntention> {
-    // Verify celebration exists
-    const celebration = await this.celebrationRepository.findOne({
-      where: { code: createDto.code_celebration_eucharistique },
-    });
-
-    if (!celebration) {
-      throw new NotFoundException(
-        `Celebration with ID ${createDto.code_celebration_eucharistique} not found`,
-      );
+    let unitId = createDto.code_unite_ecclesiale;
+    if (createDto.code_celebration_eucharistique) {
+      const celebration = await this.celebrationRepository.findOne({
+        where: { code: createDto.code_celebration_eucharistique },
+      });
+      if (!celebration) {
+        throw new NotFoundException(
+          `Celebration with ID ${createDto.code_celebration_eucharistique} not found`,
+        );
+      }
+      unitId = unitId ?? celebration.code_unite_ecclesiale;
+    } else {
+      const unit = await this.unitRepository.findOne({ where: { code: unitId } });
+      if (!unit) {
+        throw new NotFoundException(`Ecclesiastical unit with ID ${unitId} not found`);
+      }
     }
 
     const intention = this.intentionRepository.create({
       ...createDto,
+      code_unite_ecclesiale: unitId,
       montant_verse: createDto.montant_verse?.toString(),
       code_createur: creatorId,
     });
 
     return await this.intentionRepository.save(intention);
+  }
+
+  async findMyIntentions(userId: number) {
+    return this.intentionRepository.find({
+      where: { code_createur: userId },
+      relations: ['celebration'],
+      order: { date_creation: 'DESC' },
+    });
   }
 
   async findAllIntentions(celebrationId?: number) {

@@ -6,6 +6,9 @@ import {
   IsNumber,
   IsDateString,
   Min,
+  IsIn,
+  ValidateIf,
+  MaxLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -22,9 +25,31 @@ export class CreateMassIntentionDto {
     description: 'Code of the eucharistic celebration for this intention',
     example: 1,
   })
+  @ValidateIf((o) => !o.code_unite_ecclesiale)
   @IsInt()
-  @IsNotEmpty()
-  code_celebration_eucharistique: number;
+  code_celebration_eucharistique?: number;
+
+  @ApiPropertyOptional({ description: 'Parish. Required when no specific celebration is chosen', example: 1 })
+  @ValidateIf((o) => !o.code_celebration_eucharistique)
+  @IsInt()
+  code_unite_ecclesiale?: number;
+
+  @ApiPropertyOptional({ enum: ['PROCHAINE', 'DOMINICALE', 'NEUVAINE'] })
+  @IsOptional()
+  @IsIn(['PROCHAINE', 'DOMINICALE', 'NEUVAINE'])
+  type_celebration?: string;
+
+  @ApiPropertyOptional({ description: 'Name of the person requesting the intention', example: 'Marie Ngo' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  nom_demandeur?: string;
+
+  @ApiPropertyOptional({ description: 'Email or phone of the requester', example: 'marie@example.com' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  contact_demandeur?: string;
 
   @ApiPropertyOptional({
     description: 'Amount paid for the mass intention',

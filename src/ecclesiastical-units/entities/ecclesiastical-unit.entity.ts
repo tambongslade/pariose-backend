@@ -18,6 +18,10 @@ export class EcclesiasticalUnit {
   @PrimaryGeneratedColumn()
   code: number;
 
+  /** Photo path relative to the API origin, e.g. /uploads/2026/11/abc.jpg */
+  @Column({ type: 'varchar', length: 500, nullable: true })
+  image_url: string | null;
+
   @Column()
   libelle: string;
 

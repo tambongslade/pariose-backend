@@ -25,6 +25,7 @@ import { EcclesiasticalUnitsService } from './ecclesiastical-units.service';
 import { CreateEcclesiasticalUnitDto } from './dto/create-ecclesiastical-unit.dto';
 import { UpdateEcclesiasticalUnitDto } from './dto/update-ecclesiastical-unit.dto';
 import { QueryEcclesiasticalUnitDto } from './dto/query-ecclesiastical-unit.dto';
+import { Public } from '../auth/decorators/public.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -63,6 +64,7 @@ export class EcclesiasticalUnitsController {
   }
 
   @Get()
+  @Public()
   @ApiOperation({ summary: 'Get all ecclesiastical units with filtering and pagination' })
   @ApiQuery({ type: QueryEcclesiasticalUnitDto })
   @ApiResponse({
@@ -98,6 +100,7 @@ export class EcclesiasticalUnitsController {
   }
 
   @Get('hierarchy')
+  @Public()
   @ApiOperation({ summary: 'Get hierarchical tree structure of ecclesiastical units' })
   @ApiQuery({
     name: 'rootId',
@@ -140,6 +143,7 @@ export class EcclesiasticalUnitsController {
   }
 
   @Get(':id')
+  @Public()
   @ApiOperation({ summary: 'Get a specific ecclesiastical unit by ID' })
   @ApiParam({ name: 'id', type: Number, description: 'Ecclesiastical unit ID' })
   @ApiQuery({

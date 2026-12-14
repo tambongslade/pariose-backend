@@ -7,6 +7,7 @@ import {
   Matches,
   IsArray,
   IsInt,
+  IsEmail,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -35,6 +36,14 @@ export class CreateUserDto {
       'Password too weak. Must contain uppercase, lowercase, and number/special character',
   })
   password: string;
+
+  @ApiPropertyOptional({
+    description: 'Email address (used for login and password recovery)',
+    example: 'john.doe@example.com',
+  })
+  @IsEmail()
+  @IsOptional()
+  email?: string;
 
   @ApiPropertyOptional({
     description: 'Last name(s) of the user',

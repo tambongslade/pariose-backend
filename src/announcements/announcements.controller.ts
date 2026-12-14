@@ -72,8 +72,9 @@ export class AnnouncementsController {
     type: [Announcement],
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async findAllAnnouncements(@Query() queryDto: QueryAnnouncementDto) {
-    return this.announcementsService.findAllAnnouncements(queryDto);
+  async findAllAnnouncements(@Query() queryDto: QueryAnnouncementDto, @GetUser() user: User) {
+    const scope = await this.announcementsService.resolveScope(user);
+    return this.announcementsService.findAllAnnouncements(queryDto, scope);
   }
 
   @Get('stats')
@@ -112,9 +113,10 @@ export class AnnouncementsController {
     type: [Announcement],
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getActiveAnnouncements(@Query('limit') limit?: string) {
+  async getActiveAnnouncements(@GetUser() user: User, @Query('limit') limit?: string) {
     const parsedLimit = limit ? parseInt(limit, 10) : 10;
-    return this.announcementsService.getActiveAnnouncements(parsedLimit);
+    const scope = await this.announcementsService.resolveScope(user);
+    return this.announcementsService.getActiveAnnouncements(parsedLimit, scope);
   }
 
   @Get('unit/:unitId')
@@ -128,8 +130,10 @@ export class AnnouncementsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getAnnouncementsByUnit(
     @Param('unitId', ParseIntPipe) unitId: number,
+    @GetUser() user: User,
   ) {
-    return this.announcementsService.getAnnouncementsByUnit(unitId);
+    const scope = await this.announcementsService.resolveScope(user);
+    return this.announcementsService.getAnnouncementsByUnit(unitId, scope);
   }
 
   @Get(':id')
@@ -142,8 +146,9 @@ export class AnnouncementsController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Announcement not found' })
-  async findOneAnnouncement(@Param('id', ParseIntPipe) id: number) {
-    return this.announcementsService.findOneAnnouncement(id);
+  async findOneAnnouncement(@Param('id', ParseIntPipe) id: number, @GetUser() user: User) {
+    const scope = await this.announcementsService.resolveScope(user);
+    return this.announcementsService.findOneAnnouncement(id, scope);
   }
 
   @Patch(':id')

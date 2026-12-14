@@ -1,4 +1,8 @@
 import { NestFactory, Reflector } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import { UPLOADS_DIR } from './uploads/uploads.module';
+import { mkdirSync } from 'fs';
+import { I18nExceptionFilter, I18nInterceptor } from './common/i18n/i18n.interceptor';
 import { ValidationPipe, ClassSerializerInterceptor } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { WinstonModule } from 'nest-winston';
@@ -6,11 +10,19 @@ import { AppModule } from './app.module';
 import { winstonConfig } from './config/logger.config';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: WinstonModule.createLogger(winstonConfig),
   });
 
   // Enable CORS
+  // Uploaded photos, served at /uploads/... (outside the api/v1 prefix)
+  mkdirSync(UPLOADS_DIR, { recursive: true });
+  app.useStaticAssets(UPLOADS_DIR, {
+    prefix: '/uploads/',
+    maxAge: '30d',
+    setHeaders: (res) => res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin'),
+  });
+
   app.enableCors({
     origin: true,
     credentials: true,
@@ -27,11 +39,17 @@ async function bootstrap() {
 
   // Global serialization interceptor to exclude sensitive fields
   app.useGlobalInterceptors(
+    new I18nInterceptor(),
     new ClassSerializerInterceptor(app.get(Reflector)),
   );
+  // French is the API's reference language; English when Accept-Language: en
+  app.useGlobalFilters(new I18nExceptionFilter());
 
   // Global prefix for all routes
-  app.setGlobalPrefix('api/v1');
+  app.setGlobalPrefix('api/v1', {
+    // App-link files and the /l/* landing pages live at the domain root.
+    exclude: ['.well-known/assetlinks.json', '.well-known/apple-app-site-association', 'l/:kind/:id'],
+  });
 
   // Swagger API Documentation
   const config = new DocumentBuilder()
@@ -50,6 +68,12 @@ async function bootstrap() {
     .addTag('Holy Places', 'Holy places and chapels management')
     .addTag('Sacred Objects', 'Sacred objects inventory management')
     .addTag('Languages', 'Liturgical languages management')
+    .addTag('Readings', 'Daily readings from AELF (monthly cache)')
+    .addTag('Subscriptions', 'Paid parish subscriptions (3 plans)')
+    .addTag('Payments', 'MTN Mobile Money / Orange Money payments')
+    .addTag('Favorites', 'Synced favorites')
+    .addTag('QR codes & links', 'QR codes and deep links')
+    .addTag('Uploads', 'Photo uploads')
     .addBearerAuth(
       {
         type: 'http',

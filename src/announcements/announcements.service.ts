@@ -1,6 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, LessThanOrEqual, MoreThanOrEqual, IsNull } from 'typeorm';
+import { Repository, LessThanOrEqual, MoreThanOrEqual, IsNull, In } from 'typeorm';
 import { Announcement } from './entities/announcement.entity';
 import { AnnouncementType } from './entities/announcement-type.entity';
 import { EcclesiasticalUnit } from '../ecclesiastical-units/entities/ecclesiastical-unit.entity';
@@ -9,6 +9,13 @@ import { UpdateAnnouncementDto } from './dto/update-announcement.dto';
 import { CreateAnnouncementTypeDto } from './dto/create-announcement-type.dto';
 import { UpdateAnnouncementTypeDto } from './dto/update-announcement-type.dto';
 import { QueryAnnouncementDto } from './dto/query-announcement.dto';
+import { SubscriptionsService } from '../subscriptions/subscriptions.service';
+import { User } from '../users/entities/user.entity';
+
+const STAFF_ROLES = ['ADMIN', 'SUPER_ADMIN', 'PRIEST', 'DEACON', 'VOLUNTEER'];
+
+/** null = unrestricted (staff); otherwise the parish ids the user paid for. */
+export type AnnouncementScope = number[] | null;
 
 @Injectable()
 export class AnnouncementsService {
@@ -19,7 +26,37 @@ export class AnnouncementsService {
     private readonly announcementTypeRepository: Repository<AnnouncementType>,
     @InjectRepository(EcclesiasticalUnit)
     private readonly unitRepository: Repository<EcclesiasticalUnit>,
+    private readonly subscriptions: SubscriptionsService,
   ) {}
+
+  /**
+   * Communiqués are reserved to paid subscribers. Staff see everything.
+   * A subscriber sees announcements of the parishes they subscribed to, plus
+   * announcements without a parish (diocese-wide).
+   */
+  async resolveScope(user: User): Promise<AnnouncementScope> {
+    if (user.roles?.some((r) => STAFF_ROLES.includes(r.libelle))) return null;
+    const ids = await this.subscriptions.activeUnitIds(user.code);
+    if (!ids.length) {
+      throw new ForbiddenException({
+        statusCode: 403,
+        code: 'SUBSCRIPTION_REQUIRED',
+        message: 'Les communiqués sont réservés aux abonnés. Abonnez-vous à votre paroisse.',
+      });
+    }
+    return ids;
+  }
+
+  private assertInScope(scope: AnnouncementScope, unitId: number | null) {
+    if (scope === null || unitId === null || unitId === undefined) return;
+    if (!scope.includes(unitId)) {
+      throw new ForbiddenException({
+        statusCode: 403,
+        code: 'SUBSCRIPTION_REQUIRED',
+        message: "Vous n'êtes pas abonné à cette paroisse.",
+      });
+    }
+  }
 
   // Announcements CRUD
   async createAnnouncement(
@@ -60,7 +97,7 @@ export class AnnouncementsService {
     return await this.announcementRepository.save(announcement);
   }
 
-  async findAllAnnouncements(queryDto: QueryAnnouncementDto) {
+  async findAllAnnouncements(queryDto: QueryAnnouncementDto, scope: AnnouncementScope = null) {
     const {
       search,
       code_unite_ecclesiale,
@@ -126,6 +163,22 @@ export class AnnouncementsService {
       );
     }
 
+    if (scope !== null) {
+      queryBuilder.andWhere(
+        '(announcement.code_unite_ecclesiale IN (:...scope) OR announcement.code_unite_ecclesiale IS NULL)',
+        { scope },
+      );
+      // Subscribers only see published, non-expired communiqués
+      queryBuilder.andWhere(
+        '(announcement.date_publication IS NULL OR announcement.date_publication <= :nowPub)',
+        { nowPub: new Date() },
+      );
+      queryBuilder.andWhere(
+        '(announcement.date_expiration IS NULL OR announcement.date_expiration > :nowExp)',
+        { nowExp: new Date() },
+      );
+    }
+
     // Order by publication date (newest first)
     queryBuilder.orderBy('announcement.date_publication', 'DESC');
 
@@ -146,7 +199,7 @@ export class AnnouncementsService {
     };
   }
 
-  async findOneAnnouncement(id: number): Promise<Announcement> {
+  async findOneAnnouncement(id: number, scope: AnnouncementScope = null): Promise<Announcement> {
     const announcement = await this.announcementRepository.findOne({
       where: { code: id },
       relations: ['ecclesiasticalUnit', 'announcementType', 'creator'],
@@ -155,6 +208,7 @@ export class AnnouncementsService {
     if (!announcement) {
       throw new NotFoundException(`Announcement with ID ${id} not found`);
     }
+    this.assertInScope(scope, announcement.code_unite_ecclesiale);
 
     return announcement;
   }
@@ -270,26 +324,37 @@ export class AnnouncementsService {
   }
 
   // Get active announcements (not expired)
-  async getActiveAnnouncements(limit: number = 10): Promise<Announcement[]> {
+  async getActiveAnnouncements(limit: number = 10, scope: AnnouncementScope = null): Promise<Announcement[]> {
     const now = new Date();
+    const unitFilter = scope === null ? {} : { code_unite_ecclesiale: In(scope) };
 
-    return await this.announcementRepository.find({
+    const rows = await this.announcementRepository.find({
       where: [
         {
           date_expiration: MoreThanOrEqual(now),
+          ...unitFilter,
         },
         {
           date_expiration: IsNull(),
+          ...unitFilter,
         },
+        ...(scope === null
+          ? []
+          : [
+              { date_expiration: MoreThanOrEqual(now), code_unite_ecclesiale: IsNull() },
+              { date_expiration: IsNull(), code_unite_ecclesiale: IsNull() },
+            ]),
       ],
       relations: ['ecclesiasticalUnit', 'announcementType', 'creator'],
       order: { date_publication: 'DESC' },
       take: limit,
     });
+    return rows;
   }
 
   // Get announcements by ecclesiastical unit
-  async getAnnouncementsByUnit(unitId: number): Promise<Announcement[]> {
+  async getAnnouncementsByUnit(unitId: number, scope: AnnouncementScope = null): Promise<Announcement[]> {
+    this.assertInScope(scope, unitId);
     const unit = await this.unitRepository.findOne({
       where: { code: unitId },
     });

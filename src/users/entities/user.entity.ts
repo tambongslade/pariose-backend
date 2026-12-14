@@ -19,6 +19,9 @@ export class User {
   username: string;
 
   @Column({ nullable: true })
+  email: string;
+
+  @Column({ nullable: true })
   noms: string;
 
   @Column({ nullable: true })

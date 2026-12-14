@@ -5,19 +5,30 @@ import {
   IsOptional,
   IsDateString,
   Matches,
+  IsEmail,
+  ValidateIf,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class RegisterDto {
-  @ApiProperty({
-    description: 'Username for login (min 3 characters)',
+  @ApiPropertyOptional({
+    description: 'Username for login (min 3 characters). Optional when email is given.',
     example: 'john.doe',
     minLength: 3,
   })
+  @ValidateIf((o) => !o.email)
   @IsString()
   @IsNotEmpty()
   @MinLength(3)
-  username: string;
+  username?: string;
+
+  @ApiPropertyOptional({
+    description: 'Email address. Either email or username is required; if username is omitted the email is used as username.',
+    example: 'john.doe@example.com',
+  })
+  @ValidateIf((o) => !o.username || o.email)
+  @IsEmail()
+  email?: string;
 
   @ApiProperty({
     description: 'Password (min 6 characters, must contain uppercase, lowercase, and number/special character)',

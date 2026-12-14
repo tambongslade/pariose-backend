@@ -16,6 +16,13 @@ import { AnnouncementsModule } from './announcements/announcements.module';
 import { ConfessionsModule } from './confessions/confessions.module';
 import { HolyPlacesModule } from './holy-places/holy-places.module';
 import { SacredObjectsModule } from './sacred-objects/sacred-objects.module';
+import { ScheduleModule } from '@nestjs/schedule';
+import { MessagingModule } from './messaging/messaging.module';
+import { ReadingsModule } from './readings/readings.module';
+import { SubscriptionsModule } from './subscriptions/subscriptions.module';
+import { FavoritesModule } from './favorites/favorites.module';
+import { LinksModule } from './links/links.module';
+import { UploadsModule } from './uploads/uploads.module';
 
 @Module({
   imports: [
@@ -40,6 +47,13 @@ import { SacredObjectsModule } from './sacred-objects/sacred-objects.module';
     ConfessionsModule,
     HolyPlacesModule,
     SacredObjectsModule,
+    ScheduleModule.forRoot(),
+    MessagingModule,
+    ReadingsModule,
+    SubscriptionsModule,
+    FavoritesModule,
+    LinksModule,
+    UploadsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

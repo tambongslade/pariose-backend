@@ -27,6 +27,7 @@ import { UpdateCelebrationDto } from './dto/update-celebration.dto';
 import { CreateMassIntentionDto } from './dto/create-mass-intention.dto';
 import { UpdateMassIntentionDto } from './dto/update-mass-intention.dto';
 import { QueryCelebrationDto } from './dto/query-celebration.dto';
+import { Public } from '../auth/decorators/public.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -62,6 +63,7 @@ export class CelebrationsController {
   }
 
   @Get()
+  @Public()
   @ApiOperation({ summary: 'Get all celebrations with optional filters' })
   @ApiResponse({
     status: 200,
@@ -96,6 +98,7 @@ export class CelebrationsController {
   }
 
   @Get(':id')
+  @Public()
   @ApiOperation({ summary: 'Get a celebration by ID' })
   @ApiParam({ name: 'id', type: 'number', description: 'Celebration ID' })
   @ApiResponse({
@@ -173,7 +176,15 @@ export class CelebrationsController {
     return this.celebrationsService.createMassIntention(createDto, user.code);
   }
 
+  @Get('intentions/me')
+  @ApiOperation({ summary: "Current user's mass intentions" })
+  async findMyIntentions(@GetUser() user: User) {
+    return this.celebrationsService.findMyIntentions(user.code);
+  }
+
   @Get('intentions/all')
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN', 'SUPER_ADMIN', 'PRIEST', 'DEACON')
   @ApiOperation({ summary: 'Get all mass intentions with optional celebration filter' })
   @ApiQuery({
     name: 'celebrationId',
@@ -193,6 +204,8 @@ export class CelebrationsController {
   }
 
   @Get('intentions/:id')
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN', 'SUPER_ADMIN', 'PRIEST', 'DEACON')
   @ApiOperation({ summary: 'Get a mass intention by ID' })
   @ApiParam({ name: 'id', type: 'number', description: 'Mass intention ID' })
   @ApiResponse({

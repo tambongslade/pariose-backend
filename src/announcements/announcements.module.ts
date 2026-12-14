@@ -4,6 +4,7 @@ import { AnnouncementsService } from './announcements.service';
 import { AnnouncementsController } from './announcements.controller';
 import { Announcement } from './entities/announcement.entity';
 import { AnnouncementType } from './entities/announcement-type.entity';
+import { SubscriptionsModule } from '../subscriptions/subscriptions.module';
 import { EcclesiasticalUnit } from '../ecclesiastical-units/entities/ecclesiastical-unit.entity';
 
 @Module({
@@ -13,6 +14,7 @@ import { EcclesiasticalUnit } from '../ecclesiastical-units/entities/ecclesiasti
       AnnouncementType,
       EcclesiasticalUnit,
     ]),
+    SubscriptionsModule,
   ],
   controllers: [AnnouncementsController],
   providers: [AnnouncementsService],

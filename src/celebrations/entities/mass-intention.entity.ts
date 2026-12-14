@@ -28,6 +28,23 @@ export class MassIntention {
   date_versement: Date;
 
   @Column({ nullable: true })
+  nom_demandeur: string;
+
+  @Column({ nullable: true })
+  contact_demandeur: string;
+
+  /** PROCHAINE | DOMINICALE | NEUVAINE */
+  @Column({ nullable: true })
+  type_celebration: string;
+
+  @Column({ nullable: true })
+  code_unite_ecclesiale: number;
+
+  /** NON_PAYE | EN_ATTENTE | PAYE */
+  @Column({ default: 'NON_PAYE' })
+  statut_paiement: string;
+
+  @Column({ nullable: true })
   code_createur: number;
 
   @Column({ nullable: true })
