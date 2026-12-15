@@ -1,4 +1,5 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { RequestLoggerMiddleware } from './common/logging/request-logger.middleware';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
@@ -23,6 +24,7 @@ import { SubscriptionsModule } from './subscriptions/subscriptions.module';
 import { FavoritesModule } from './favorites/favorites.module';
 import { LinksModule } from './links/links.module';
 import { UploadsModule } from './uploads/uploads.module';
+import { AuditModule } from './audit/audit.module';
 
 @Module({
   imports: [
@@ -54,8 +56,14 @@ import { UploadsModule } from './uploads/uploads.module';
     FavoritesModule,
     LinksModule,
     UploadsModule,
+    AuditModule,
   ],
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    // Access log for every API request (see logs/requests.log).
+    consumer.apply(RequestLoggerMiddleware).forRoutes('*');
+  }
+}

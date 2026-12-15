@@ -7,7 +7,11 @@ import { ValidationPipe, ClassSerializerInterceptor } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { WinstonModule } from 'nest-winston';
 import { AppModule } from './app.module';
+import { installAuditQueryHook } from './common/logging/audit-context';
 import { winstonConfig } from './config/logger.config';
+
+// Pass user / IP / request id to PostgreSQL before each write (journal_modifications)
+installAuditQueryHook();
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
